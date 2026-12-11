@@ -19,7 +19,9 @@ try {
     cwd: root,
     encoding: 'utf8',
   });
-  const [pack] = JSON.parse(packOutput);
+  // npm <= 11 prints an array, npm >= 12 prints a single object.
+  const parsed = JSON.parse(packOutput);
+  const pack = Array.isArray(parsed) ? parsed[0] : parsed;
   const tarball = join(dir, pack.filename);
 
   writeFileSync(
