@@ -1,0 +1,18 @@
+# The publishable package lives at the repository root.
+# examples/* are workspace members for development and CI only;
+# they are never published.
+packages:
+  - "examples/*"
+# Peer dependencies are declared explicitly in package.json.
+# Do not auto-install peers.
+autoInstallPeers: false
+strictPeerDependencies: true
+# pnpm >= 11 blocks dependency build scripts unless allowlisted here
+# (allowBuilds map; the old onlyBuiltDependencies list is ignored).
+# Add an entry only with a comment saying why the build is needed.
+allowBuilds: {}
+# minimumReleaseAge is on by default in pnpm >= 11: freshly published
+# dependency versions are refused for a cooling-off period. That also
+# affects Dependabot security updates for very fresh fixes; either wait
+# out the window or add a commented minimumReleaseAgeExclude entry for
+# the specific version, and remove it once the window has passed.

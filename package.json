@@ -1,0 +1,82 @@
+{
+  "name": "typescript-library-template",
+  "version": "0.0.0",
+  "description": "A TypeScript library template: ESM-only, strict TypeScript, pnpm, tsdown, Biome, Vitest, and verified package output.",
+  "keywords": [
+    "typescript",
+    "library",
+    "template",
+    "esm",
+    "pnpm"
+  ],
+  "homepage": "https://github.com/auricvex/typescript-library-template#readme",
+  "bugs": {
+    "url": "https://github.com/auricvex/typescript-library-template/issues"
+  },
+  "license": "MIT",
+  "author": "Ade M Ramdani <auricvex@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/auricvex/typescript-library-template.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./browser": {
+      "types": "./dist/browser/index.d.ts",
+      "default": "./dist/browser/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome format --write . && biome check --write --formatter-enabled=false --linter-enabled=false .",
+    "format:check": "biome format .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:boundaries && pnpm check:exports && pnpm check:changelog",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:exports": "node scripts/check-exports.mjs",
+    "check:changelog": "node scripts/check-changelog.mjs",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "publint": "publint",
+    "attw": "attw --pack . --profile esm-only",
+    "check:tarball": "node scripts/check-tarball.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "package": "pnpm build && pnpm publint && pnpm attw && pnpm check:tarball && pnpm check:bundle && pnpm smoke"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.10",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
