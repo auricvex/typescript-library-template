@@ -33,10 +33,9 @@ git ls-files | grep -vx 'scripts/rename.sh' | grep -vx 'pnpm-lock.yaml' |
 # dependency/import use the full @scope/name; repo URLs keep the
 # unscoped repository name.
 if [ "$NEW" != "$REPO" ]; then
-  sed -i "s/\"name\": \"$REPO\"/\"name\": \"$NEW\"/" package.json
-  sed -i "s/\"$REPO\": \"workspace:\*\"/\"$NEW\": \"workspace:*\"/" examples/node/package.json
+  sed -i "s#\"name\": \"$REPO\"#\"name\": \"$NEW\"#" package.json
+  sed -i "s#\"$REPO\": \"workspace:\*\"#\"$NEW\": \"workspace:*\"#" examples/node/package.json
   sed -i "s#from '$REPO'#from '$NEW'#; s#from '$REPO/#from '$NEW/#" examples/node/src/main.js
-  sed -i "s/--filter $REPO-example-node/--filter $REPO-example-node/" examples/node/README.md
 fi
 
 echo
