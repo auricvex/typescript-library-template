@@ -6,9 +6,10 @@ import { execFileSync } from 'node:child_process';
 const output = execFileSync('npm', ['pack', '--dry-run', '--json'], {
   encoding: 'utf8',
 });
-// npm <= 11 prints an array, npm >= 12 prints a single object.
+// npm <= 11 prints an array; npm >= 12 prints an object keyed
+// by package name.
 const parsed = JSON.parse(output);
-const pack = Array.isArray(parsed) ? parsed[0] : parsed;
+const pack = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
 const files = pack.files.map((file) => file.path).sort();
 
 const allowed = (path) =>

@@ -19,9 +19,10 @@ try {
     cwd: root,
     encoding: 'utf8',
   });
-  // npm <= 11 prints an array, npm >= 12 prints a single object.
+  // npm <= 11 prints an array; npm >= 12 prints an object keyed
+  // by package name.
   const parsed = JSON.parse(packOutput);
-  const pack = Array.isArray(parsed) ? parsed[0] : parsed;
+  const pack = Array.isArray(parsed) ? parsed[0] : Object.values(parsed)[0];
   const tarball = join(dir, pack.filename);
 
   writeFileSync(
