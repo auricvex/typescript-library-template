@@ -1,0 +1,30 @@
+name: Audit
+
+on:
+  schedule:
+    # Weekly, Monday 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          node-version: "24.24.0"
+      # Fails on high/critical. Ignores, if ever needed, go in
+      # pnpm-workspace.yaml auditConfig.ignoreGhsas, each commented with
+      # the advisory and the condition for removing it.
+      - name: pnpm audit
+        run: pnpm audit --audit-level=high
