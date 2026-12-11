@@ -55,9 +55,14 @@ changes. "It compiles" is not done — the package gate is the point.
 - Tarball contains only `dist/**`, `README.md`, `LICENSE`, and
   `package.json` (npm always includes the last three). Enforced by
   `scripts/check-tarball.mjs`.
-- No secrets in files, logs, or CI. Publishing is npm Trusted
-  Publishing (OIDC) only — never add an `NPM_TOKEN`. The release
-  workflow refuses to publish from a repo named `*-template`.
+- No secrets in files, logs, or workflow inputs (dispatch inputs are
+  not secret). Publishing is npm Trusted Publishing (OIDC); the sole
+  exception is the one-time bootstrap: a short-lived token in the
+  `NPM_BOOTSTRAP_TOKEN` repository secret, used once by
+  `bootstrap.yml` to publish the `0.0.0` placeholder, then the secret
+  is deleted and the token revoked. Never add a long-lived
+  `NPM_TOKEN`. The release and bootstrap workflows refuse a real
+  publish from a repo named `*-template`.
 - Dependency build scripts blocked unless allowlisted in `allowBuilds`
   with a reason. `minimumReleaseAge` (pnpm >= 11 default) refuses fresh
   versions; exclusions are commented and temporary.
@@ -68,6 +73,8 @@ Hand-written changelog + tag (no Changesets, no release bot). Bump
 `version` and date the changelog section in the same PR; merge; push
 `vX.Y.Z`. `release.yml` verifies agreement, runs the full gate, creates
 the GitHub Release from the changelog section, publishes via OIDC with
-provenance. First-ever publish is a manual bootstrap — see README
-"Publishing" (placeholder-first is mandatory;
-`npm publish --provenance=false` locally).
+provenance. First-ever publish is the one-time `bootstrap.yml`
+dispatch publishing the `0.0.0` placeholder with the temporary
+`NPM_BOOTSTRAP_TOKEN` secret (placeholder-first is mandatory; delete
+the secret and revoke the token immediately after) — see README
+"Publishing".

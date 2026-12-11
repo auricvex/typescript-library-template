@@ -27,8 +27,10 @@ What you get:
 - **Release by tag:** hand-written `CHANGELOG.md`, push `vX.Y.Z`, and
   `release.yml` verifies version/tag/changelog agreement, runs the full
   gate, creates the GitHub Release from the changelog section, and
-  publishes to npm via Trusted Publishing (OIDC, with provenance). No
-  `NPM_TOKEN` anywhere.
+  publishes to npm via Trusted Publishing (OIDC, with provenance). The
+  only npm token ever used is a short-lived bootstrap secret for the
+  first-ever publish, deleted and revoked immediately after (see
+  Publishing).
 
 ## Using this template
 
@@ -148,47 +150,69 @@ Notes on the gates:
 
 ## Publishing
 
-Releases publish to npm via **Trusted Publishing** (OIDC). There is no
-npm token in CI, ever. But Trusted Publishing can only be configured on
-a package that already exists on npm, so the first publish is a manual
-bootstrap — **placeholder-first is mandatory**:
+Releases publish to npm via **Trusted Publishing** (OIDC); there is no
+long-lived npm token in CI. But Trusted Publishing can only be
+configured on a package that already exists on npm, so the first
+publish is a one-time bootstrap of the `0.0.0` placeholder —
+**placeholder-first is mandatory**, so the first real release already
+goes through Trusted Publishing with provenance.
 
-1. Prepare the release: bump `version` in `package.json`, move the
-   `[Unreleased]` changelog entries under a `## [x.y.z] - YYYY-MM-DD`
-   heading, and run the full gate (`pnpm check && pnpm test && pnpm package`).
-2. Bootstrap-publish from your machine, once:
+### One-time bootstrap (new package only)
 
-   ```sh
-   npm login
-   npm publish --provenance=false --access public
-   ```
+Keep `version` at `0.0.0` in `package.json` for this step.
 
-   `--provenance=false` is required locally: `publishConfig.provenance`
-   is `true` in `package.json`, and provenance generation hard-errors
-   outside a supported CI environment. Provenance starts with the first
-   CI release.
-3. On npmjs.com, open the package's **Settings → Trusted Publisher**,
+1. On npmjs.com, create a **short-lived granular access token**:
+   read-write, shortest expiry available, bypass 2FA for publishing.
+2. Store it as a repository secret named `NPM_BOOTSTRAP_TOKEN`
+   (Settings → Secrets and variables → Actions). **Never pass the
+   token as a workflow input** — dispatch inputs are not secret and
+   are visible in the run UI and API.
+3. Dispatch the **Bootstrap npm package** workflow
+   (`.github/workflows/bootstrap.yml`) and type the package name from
+   `package.json` as the confirmation input. The workflow refuses to
+   run if the confirmation does not match, the version is not
+   `0.0.0`, the package already exists on npm, the secret is missing,
+   or the repository name ends in `-template`. It runs the full gate,
+   then publishes `0.0.0` with `--provenance=false --tag bootstrap`
+   (provenance comes from the OIDC release workflow, not this
+   one-time token publish; the placeholder never becomes `latest`).
+   Tick `dry_run` to rehearse guards + gate + `npm publish --dry-run`
+   without the secret and without publishing.
+4. On npmjs.com, open the package's **Settings → Trusted Publisher**,
    choose **GitHub Actions**, and enter this repository's owner, name,
    and the workflow filename `release.yml` (leave the environment name
    empty unless you add one to the workflow).
-4. Tag the bootstrap release so history matches what is on npm
-   (`git tag vX.Y.Z && git push origin vX.Y.Z` would re-run the release
-   workflow; it checks before acting and will not republish an existing
-   version, but the clean path is to tag only releases the workflow
-   publishes). For every release after the bootstrap: bump, changelog,
-   merge, then:
+5. **Delete the `NPM_BOOTSTRAP_TOKEN` repository secret and revoke
+   the npm token. Do not skip this.** The bootstrap workflow is inert
+   without the secret; leaving either alive defeats Trusted
+   Publishing.
 
-   ```sh
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
-   ```
+Manual fallback, if you would rather not use the workflow: with
+`version` still `0.0.0`, run `npm login` and
+`npm publish --provenance=false --access public --tag bootstrap`
+from your machine
+(`--provenance=false` is required because `publishConfig.provenance`
+is `true` and provenance generation hard-errors outside a supported
+CI environment), then do steps 4–5 above.
 
-   `release.yml` verifies tag == `package.json` version == changelog
-   section, runs the full gate, creates the GitHub Release from the
-   changelog section, and publishes with provenance via OIDC. It refuses
-   to publish from a repository whose name ends in `-template`, so the
-   template itself can never be published by accident. Use the
-   workflow's manual dispatch with `dry_run: true` to rehearse.
+### Every release after the bootstrap
+
+Bump `version` in `package.json`, move the `[Unreleased]` changelog
+entries under a `## [x.y.z] - YYYY-MM-DD` heading in the same PR,
+merge, then:
+
+```sh
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+`release.yml` verifies tag == `package.json` version == changelog
+section, runs the full gate, creates the GitHub Release from the
+changelog section, and publishes with provenance via OIDC. It refuses
+to publish from a repository whose name ends in `-template`, so the
+template itself can never be published by accident, and it checks
+before acting so re-runs never republish an existing version. Use
+its manual dispatch with `dry_run: true` to rehearse.
 
 Versioning is semver with pre-1.0 discipline: while `0.x`, breaking
 changes bump the minor. Raising the `engines.node` floor or removing /

@@ -46,5 +46,8 @@ Rules that keep the package healthy:
 
 Maintainer-only, by tag. Bump `version`, move `[Unreleased]` entries
 under a dated version heading in the same PR, merge, then push
-`vX.Y.Z`. The release workflow does the rest (see the README's
-Publishing section, including the one-time npm bootstrap).
+`vX.Y.Z`. The release workflow does the rest. The first-ever publish
+of a new package is the one-time `bootstrap.yml` dispatch with a
+temporary `NPM_BOOTSTRAP_TOKEN` secret — never a workflow input —
+deleted and revoked right after (see the README's Publishing
+section).
